@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+*.tgz
+.env
+.env.*
+!.env.example
+*.trace.jsonl
+risk-report.json
+risk-report.md

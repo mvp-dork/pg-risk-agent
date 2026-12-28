@@ -1,0 +1,9 @@
+diff --git a/migrations/20261228_risky.sql b/migrations/20261228_risky.sql
+index 1111111..2222222 100644
+--- a/migrations/20261228_risky.sql
++++ b/migrations/20261228_risky.sql
+@@ -0,0 +1,4 @@
++CREATE INDEX idx_sessions_user ON public.sessions (user_id);
++ALTER TABLE public.orders ADD COLUMN priority integer NOT NULL DEFAULT 0;
++ALTER TABLE public.orders ADD CHECK (total_cents >= 0);
++ALTER TABLE public.orders DROP COLUMN legacy_notes;

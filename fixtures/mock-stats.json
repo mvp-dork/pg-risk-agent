@@ -1,0 +1,76 @@
+{
+  "source": "mock",
+  "tables": [
+    {
+      "schema": "public", "name": "orders", "rowCount": 1500000, "seqScan": 4210, "idxScan": 98211, "totalBytes": 1288490188,
+      "indexes": [
+        { "schema": "public", "table": "orders", "name": "orders_pkey", "definition": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)" },
+        { "schema": "public", "table": "orders", "name": "orders_customer_id_idx", "definition": "CREATE INDEX orders_customer_id_idx ON public.orders USING btree (customer_id)" },
+        { "schema": "public", "table": "orders", "name": "orders_created_at_idx", "definition": "CREATE INDEX orders_created_at_idx ON public.orders USING btree (created_at)" }
+      ]
+    },
+    {
+      "schema": "public", "name": "customers", "rowCount": 250000, "seqScan": 120, "idxScan": 45000, "totalBytes": 188743680,
+      "indexes": [
+        { "schema": "public", "table": "customers", "name": "customers_pkey", "definition": "CREATE UNIQUE INDEX customers_pkey ON public.customers USING btree (id)" },
+        { "schema": "public", "table": "customers", "name": "customers_email_key", "definition": "CREATE UNIQUE INDEX customers_email_key ON public.customers USING btree (email)" }
+      ]
+    },
+    {
+      "schema": "public", "name": "order_items", "rowCount": 4200000, "seqScan": 812, "idxScan": 155000, "totalBytes": 3221225472,
+      "indexes": [
+        { "schema": "public", "table": "order_items", "name": "order_items_pkey", "definition": "CREATE UNIQUE INDEX order_items_pkey ON public.order_items USING btree (id)" },
+        { "schema": "public", "table": "order_items", "name": "order_items_order_id_idx", "definition": "CREATE INDEX order_items_order_id_idx ON public.order_items USING btree (order_id)" },
+        { "schema": "public", "table": "order_items", "name": "order_items_product_id_idx", "definition": "CREATE INDEX order_items_product_id_idx ON public.order_items USING btree (product_id)" }
+      ]
+    },
+    {
+      "schema": "public", "name": "audit_log", "rowCount": 80000000, "seqScan": 19, "idxScan": 720000, "totalBytes": 75161927680,
+      "indexes": [
+        { "schema": "public", "table": "audit_log", "name": "audit_log_pkey", "definition": "CREATE UNIQUE INDEX audit_log_pkey ON public.audit_log USING btree (id)" },
+        { "schema": "public", "table": "audit_log", "name": "audit_log_created_at_idx", "definition": "CREATE INDEX audit_log_created_at_idx ON public.audit_log USING btree (created_at)" }
+      ]
+    },
+    {
+      "schema": "public", "name": "feature_flags", "rowCount": 420, "seqScan": 1500, "idxScan": 210, "totalBytes": 98304,
+      "indexes": [
+        { "schema": "public", "table": "feature_flags", "name": "feature_flags_pkey", "definition": "CREATE UNIQUE INDEX feature_flags_pkey ON public.feature_flags USING btree (id)" }
+      ]
+    },
+    {
+      "schema": "public", "name": "sessions", "rowCount": 12000000, "seqScan": 77, "idxScan": 920000, "totalBytes": 4294967296,
+      "indexes": [
+        { "schema": "public", "table": "sessions", "name": "sessions_pkey", "definition": "CREATE UNIQUE INDEX sessions_pkey ON public.sessions USING btree (id)" },
+        { "schema": "public", "table": "sessions", "name": "sessions_user_id_idx", "definition": "CREATE INDEX sessions_user_id_idx ON public.sessions USING btree (user_id)" },
+        { "schema": "public", "table": "sessions", "name": "sessions_expires_at_idx", "definition": "CREATE INDEX sessions_expires_at_idx ON public.sessions USING btree (expires_at)" }
+      ]
+    },
+    {
+      "schema": "public", "name": "invoices", "rowCount": 950000, "seqScan": 184, "idxScan": 63000, "totalBytes": 738197504,
+      "indexes": [
+        { "schema": "public", "table": "invoices", "name": "invoices_pkey", "definition": "CREATE UNIQUE INDEX invoices_pkey ON public.invoices USING btree (id)" },
+        { "schema": "public", "table": "invoices", "name": "invoices_order_id_idx", "definition": "CREATE INDEX invoices_order_id_idx ON public.invoices USING btree (order_id)" },
+        { "schema": "public", "table": "invoices", "name": "invoices_status_idx", "definition": "CREATE INDEX invoices_status_idx ON public.invoices USING btree (status)" }
+      ]
+    },
+    {
+      "schema": "public", "name": "events", "rowCount": 40000000, "seqScan": 340, "idxScan": 0, "totalBytes": 21474836480,
+      "indexes": [
+        { "schema": "public", "table": "events", "name": "events_pkey", "definition": "CREATE UNIQUE INDEX events_pkey ON public.events USING btree (id)" }
+      ]
+    },
+    {
+      "schema": "public", "name": "tenants", "rowCount": 12000, "seqScan": 85, "idxScan": 9400, "totalBytes": 4194304,
+      "indexes": [
+        { "schema": "public", "table": "tenants", "name": "tenants_pkey", "definition": "CREATE UNIQUE INDEX tenants_pkey ON public.tenants USING btree (id)" },
+        { "schema": "public", "table": "tenants", "name": "tenants_slug_key", "definition": "CREATE UNIQUE INDEX tenants_slug_key ON public.tenants USING btree (slug)" }
+      ]
+    },
+    {
+      "schema": "public", "name": "marketing_leads", "rowCount": 50, "seqScan": 40, "idxScan": 2, "totalBytes": 32768,
+      "indexes": [
+        { "schema": "public", "table": "marketing_leads", "name": "marketing_leads_pkey", "definition": "CREATE UNIQUE INDEX marketing_leads_pkey ON public.marketing_leads USING btree (id)" }
+      ]
+    }
+  ]
+}

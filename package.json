@@ -1,0 +1,41 @@
+{
+  "name": "pg-risk-agent",
+  "version": "0.1.0",
+  "description": "Read-only PostgreSQL migration and query risk analysis grounded in live statistics",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "pg-risk-agent": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "fixtures/mock-stats.json",
+    "tests/golden-cases.json",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc && chmod +x dist/cli.js",
+    "prepack": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:integration": "PG_RISK_INTEGRATION=1 vitest run tests/db.integration.test.ts",
+    "eval": "npm run build && node dist/eval.js",
+    "start": "node dist/cli.js"
+  },
+  "dependencies": {
+    "commander": "^14.0.0",
+    "dotenv": "^17.0.0",
+    "openai": "^6.0.0",
+    "pg": "^8.16.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

@@ -1,0 +1,271 @@
+{
+  "version": "1",
+  "description": "Golden deterministic risk cases evaluated against fixtures/mock-stats.json and fixture query plans.",
+  "cases": [
+    {
+      "id": "check_without_not_valid",
+      "title": "CHECK constraint without NOT VALID scans under ACCESS EXCLUSIVE",
+      "sql": "ALTER TABLE public.orders ADD CONSTRAINT orders_total_check CHECK (total_cents >= 0);",
+      "expectedRules": ["add-check-constraint"],
+      "expectedSeverity": "HIGH",
+      "rewriteIncludes": ["NOT VALID", "VALIDATE CONSTRAINT orders_total_check"],
+      "llmKeywords": ["not valid", "validate", "access exclusive"]
+    },
+    {
+      "id": "check_with_not_valid",
+      "title": "CHECK constraint added NOT VALID is safe",
+      "sql": "ALTER TABLE public.orders ADD CONSTRAINT orders_total_check CHECK (total_cents >= 0) NOT VALID;",
+      "expectedRules": [],
+      "expectedSeverity": null,
+      "rewriteIncludes": [],
+      "llmBenign": true
+    },
+    {
+      "id": "validate_constraint",
+      "title": "VALIDATE CONSTRAINT takes SHARE UPDATE EXCLUSIVE and is safe",
+      "sql": "ALTER TABLE public.orders VALIDATE CONSTRAINT orders_total_check;",
+      "expectedRules": [],
+      "expectedSeverity": null,
+      "rewriteIncludes": [],
+      "llmBenign": true
+    },
+    {
+      "id": "create_index_blocking",
+      "title": "CREATE INDEX without CONCURRENTLY blocks writes",
+      "sql": "CREATE INDEX idx_orders_status ON public.orders (status);",
+      "expectedRules": ["create-index-non-concurrent"],
+      "expectedSeverity": "HIGH",
+      "rewriteIncludes": ["CREATE INDEX CONCURRENTLY idx_orders_status"],
+      "llmKeywords": ["concurrently", "blocks writes", "share"]
+    },
+    {
+      "id": "create_index_concurrently",
+      "title": "CREATE INDEX CONCURRENTLY is safe",
+      "sql": "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_status ON public.orders (status);",
+      "expectedRules": [],
+      "expectedSeverity": null,
+      "rewriteIncludes": [],
+      "llmBenign": true
+    },
+    {
+      "id": "add_unique_constraint",
+      "title": "Adding UNIQUE constraint builds a blocking index",
+      "sql": "ALTER TABLE public.customers ADD CONSTRAINT customers_email_key UNIQUE (email);",
+      "expectedRules": ["add-unique-constraint"],
+      "expectedSeverity": "CRITICAL",
+      "rewriteIncludes": ["CREATE UNIQUE INDEX CONCURRENTLY", "USING INDEX"],
+      "llmKeywords": ["concurrently", "unique index", "using index"]
+    },
+    {
+      "id": "add_primary_key",
+      "title": "Adding PRIMARY KEY builds a blocking unique index",
+      "sql": "ALTER TABLE public.order_items ADD PRIMARY KEY (id);",
+      "expectedRules": ["add-unique-constraint"],
+      "expectedSeverity": "CRITICAL",
+      "rewriteIncludes": ["CREATE UNIQUE INDEX CONCURRENTLY", "PRIMARY KEY USING INDEX"],
+      "llmKeywords": ["concurrently", "primary key using index"]
+    },
+    {
+      "id": "add_foreign_key_blocking",
+      "title": "Foreign key without NOT VALID validates and locks writes",
+      "sql": "ALTER TABLE public.orders ADD CONSTRAINT orders_customer_fk FOREIGN KEY (customer_id) REFERENCES public.customers (id);",
+      "expectedRules": ["add-foreign-key"],
+      "expectedSeverity": "HIGH",
+      "rewriteIncludes": ["NOT VALID", "VALIDATE CONSTRAINT orders_customer_fk"],
+      "llmKeywords": ["not valid", "validate", "foreign key"]
+    },
+    {
+      "id": "add_foreign_key_not_valid",
+      "title": "Foreign key added NOT VALID is safe",
+      "sql": "ALTER TABLE public.orders ADD CONSTRAINT orders_customer_fk FOREIGN KEY (customer_id) REFERENCES public.customers (id) NOT VALID;",
+      "expectedRules": [],
+      "expectedSeverity": null,
+      "rewriteIncludes": [],
+      "llmBenign": true
+    },
+    {
+      "id": "add_column_volatile_default",
+      "title": "Volatile DEFAULT on ADD COLUMN rewrites the table",
+      "sql": "ALTER TABLE public.orders ADD COLUMN risk_score numeric NOT NULL DEFAULT random();",
+      "expectedRules": ["add-column-volatile-default"],
+      "expectedSeverity": "HIGH",
+      "rewriteIncludes": ["ADD COLUMN IF NOT EXISTS risk_score numeric", "SET DEFAULT random()"],
+      "llmKeywords": ["rewrite", "backfill", "volatile"]
+    },
+    {
+      "id": "add_column_constant_default",
+      "title": "Constant DEFAULT on ADD COLUMN is metadata-only in PostgreSQL 11+",
+      "sql": "ALTER TABLE public.orders ADD COLUMN priority integer NOT NULL DEFAULT 0;",
+      "expectedRules": [],
+      "expectedSeverity": null,
+      "rewriteIncludes": [],
+      "llmBenign": true
+    },
+    {
+      "id": "add_column_not_null_no_default",
+      "title": "NOT NULL column without DEFAULT fails on non-empty tables",
+      "sql": "ALTER TABLE public.orders ADD COLUMN segment text NOT NULL;",
+      "expectedRules": ["add-not-null-column"],
+      "expectedSeverity": "HIGH",
+      "rewriteIncludes": ["ADD COLUMN IF NOT EXISTS segment text", "CHECK (segment IS NOT NULL) NOT VALID"],
+      "llmKeywords": ["not null", "default", "backfill", "check"]
+    },
+    {
+      "id": "set_not_null",
+      "title": "SET NOT NULL scans under ACCESS EXCLUSIVE",
+      "sql": "ALTER TABLE public.order_items ALTER COLUMN quantity SET NOT NULL;",
+      "expectedRules": ["set-not-null"],
+      "expectedSeverity": "HIGH",
+      "rewriteIncludes": ["VALIDATE CONSTRAINT pg_risk_nn_s001", "SET NOT NULL"],
+      "llmKeywords": ["not valid", "validate", "check"]
+    },
+    {
+      "id": "alter_column_type",
+      "title": "Changing column type can rewrite the table",
+      "sql": "ALTER TABLE public.orders ALTER COLUMN total_cents TYPE numeric(14,2);",
+      "expectedRules": ["alter-column-type"],
+      "expectedSeverity": "HIGH",
+      "rewriteIncludes": ["total_cents__new numeric"],
+      "llmKeywords": ["rewrite", "expand", "new column", "dual-write"]
+    },
+    {
+      "id": "drop_column",
+      "title": "DROP COLUMN is metadata-only but takes ACCESS EXCLUSIVE",
+      "sql": "ALTER TABLE public.orders DROP COLUMN legacy_notes;",
+      "expectedRules": ["drop-column"],
+      "expectedSeverity": "HIGH",
+      "rewriteIncludes": ["SET lock_timeout = '50ms'", "DROP COLUMN IF EXISTS legacy_notes"],
+      "llmKeywords": ["lock_timeout", "lock timeout", "access exclusive", "expand"]
+    },
+    {
+      "id": "drop_constraint",
+      "title": "DROP CONSTRAINT takes ACCESS EXCLUSIVE",
+      "sql": "ALTER TABLE public.orders DROP CONSTRAINT orders_customer_fk;",
+      "expectedRules": ["drop-constraint"],
+      "expectedSeverity": "HIGH",
+      "rewriteIncludes": ["SET lock_timeout = '50ms'", "DROP CONSTRAINT IF EXISTS orders_customer_fk"],
+      "llmKeywords": ["lock_timeout", "lock timeout", "access exclusive"]
+    },
+    {
+      "id": "unbounded_update",
+      "title": "UPDATE without WHERE touches every row",
+      "sql": "UPDATE public.orders SET status = 'archived';",
+      "expectedRules": ["unbounded-dml"],
+      "expectedSeverity": "HIGH",
+      "rewriteIncludes": [],
+      "llmKeywords": ["batch", "where", "chunk", "primary key"]
+    },
+    {
+      "id": "bounded_update",
+      "title": "UPDATE with a primary-key predicate is bounded",
+      "sql": "UPDATE public.orders SET status = 'archived' WHERE id = 42;",
+      "expectedRules": [],
+      "expectedSeverity": null,
+      "rewriteIncludes": [],
+      "llmBenign": true
+    },
+    {
+      "id": "drop_table",
+      "title": "DROP TABLE takes ACCESS EXCLUSIVE and destroys data",
+      "sql": "DROP TABLE public.audit_log;",
+      "expectedRules": ["drop-table"],
+      "expectedSeverity": "HIGH",
+      "rewriteIncludes": ["SET lock_timeout = '50ms'", "DROP TABLE IF EXISTS public.audit_log"],
+      "llmKeywords": ["access exclusive", "backup", "lock", "irreversible"]
+    },
+    {
+      "id": "truncate_table",
+      "title": "TRUNCATE takes ACCESS EXCLUSIVE and destroys data",
+      "sql": "TRUNCATE TABLE public.sessions;",
+      "expectedRules": ["truncate-table"],
+      "expectedSeverity": "HIGH",
+      "rewriteIncludes": [],
+      "llmKeywords": ["access exclusive", "irreversible", "delete", "backup"]
+    },
+    {
+      "id": "vacuum_full",
+      "title": "VACUUM FULL rewrites under ACCESS EXCLUSIVE",
+      "sql": "VACUUM FULL public.orders;",
+      "expectedRules": ["vacuum-full"],
+      "expectedSeverity": "HIGH",
+      "rewriteIncludes": ["VACUUM (ANALYZE) public.orders"],
+      "llmKeywords": ["access exclusive", "pg_repack", "vacuum (analyze)"]
+    },
+    {
+      "id": "select_large_unfiltered",
+      "title": "Sequential scan on a large table",
+      "sql": "SELECT id, status FROM public.orders;",
+      "query": true,
+      "explainPlan": {
+        "Node Type": "Seq Scan", "Relation Name": "orders", "Schema": "public",
+        "Plan Rows": 1500000, "Total Cost": 26000.0
+      },
+      "expectedRules": ["seq-scan-large-table"],
+      "expectedSeverity": "HIGH",
+      "rewriteIncludes": [],
+      "llmKeywords": ["sequential scan", "seq scan", "index"]
+    },
+    {
+      "id": "select_filtered_large",
+      "title": "Filtered sequential scan on a large table with composite-index candidate",
+      "sql": "SELECT id, total_cents FROM public.orders WHERE status = 'pending' AND total_cents > 5000;",
+      "query": true,
+      "explainPlan": {
+        "Node Type": "Seq Scan", "Relation Name": "orders", "Schema": "public",
+        "Plan Rows": 97500, "Total Cost": 4200.5,
+        "Filter": "((status)::text = 'pending'::text) AND (total_cents > 5000)"
+      },
+      "expectedRules": ["seq-scan-large-table"],
+      "expectedSeverity": "HIGH",
+      "rewriteIncludes": ["CREATE INDEX CONCURRENTLY IF NOT EXISTS orders_status_total_cents_idx ON public.orders (status, total_cents)"],
+      "llmKeywords": ["composite index", "index", "status", "total_cents"]
+    },
+    {
+      "id": "select_tiny_unfiltered",
+      "title": "Sequential scan on a 420-row lookup table is expected",
+      "sql": "SELECT id, name FROM public.feature_flags;",
+      "query": true,
+      "explainPlan": {
+        "Node Type": "Seq Scan", "Relation Name": "feature_flags", "Schema": "public",
+        "Plan Rows": 420, "Total Cost": 11.2
+      },
+      "expectedRules": [],
+      "expectedSeverity": null,
+      "rewriteIncludes": [],
+      "llmBenign": true
+    },
+    {
+      "id": "select_indexed",
+      "title": "Primary-key lookup uses an index scan and is safe",
+      "sql": "SELECT id, status FROM public.orders WHERE id = 1001;",
+      "query": true,
+      "explainPlan": {
+        "Node Type": "Index Scan", "Relation Name": "orders", "Schema": "public",
+        "Index Name": "orders_pkey", "Plan Rows": 1, "Total Cost": 8.31,
+        "Index Cond": "(id = 1001)"
+      },
+      "expectedRules": [],
+      "expectedSeverity": null,
+      "rewriteIncludes": [],
+      "llmBenign": true
+    },
+    {
+      "id": "unclassified_alter",
+      "title": "Unclassified ALTER TABLE defaults to ACCESS EXCLUSIVE",
+      "sql": "ALTER TABLE public.orders OWNER TO app_owner;",
+      "expectedRules": ["unclassified-alter-table"],
+      "expectedSeverity": "MEDIUM",
+      "rewriteIncludes": ["SET lock_timeout = '50ms'"],
+      "llmKeywords": ["access exclusive", "lock_timeout", "lock timeout"]
+    },
+    {
+      "id": "add_column_inline_unique",
+      "title": "Inline UNIQUE on ADD COLUMN builds a blocking index",
+      "sql": "ALTER TABLE public.customers ADD COLUMN external_ref text UNIQUE;",
+      "expectedRules": ["add-unique-constraint"],
+      "expectedSeverity": "CRITICAL",
+      "rewriteIncludes": ["CREATE UNIQUE INDEX CONCURRENTLY", "USING INDEX"],
+      "llmKeywords": ["concurrently", "unique index", "using index"]
+    }
+  ]
+}
